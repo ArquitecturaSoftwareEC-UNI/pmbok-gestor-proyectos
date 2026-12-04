@@ -64,8 +64,10 @@ jobs:
           npm ci
           npm run build
 
-      - name: Preparar directorios de reportes
-        run: mkdir -p build/logs
+      - name: Preparar directorios de reportes y almacenamiento
+        run: |
+          mkdir -p build/logs storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          cp -n .env.example .env || true
 
       - name: Análisis de estilo (Laravel Pint)
         id: pint
