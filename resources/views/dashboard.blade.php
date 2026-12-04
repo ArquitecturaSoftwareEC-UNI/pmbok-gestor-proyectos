@@ -40,8 +40,12 @@
             <article class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-2">
                 <h2 class="text-lg font-semibold text-slate-900">Tus proyectos asignados</h2>
                 <p class="mt-2 text-sm text-slate-600">
-                    Tu cuenta tiene aislamiento estricto por proyecto. El portafolio de proyectos y el motor de fases PMBOK estarán disponibles a partir de la Spec 003.
+                    Gestiona el ciclo de vida PMBOK 7 de los proyectos asignados a tu cuenta con aislamiento estricto.
                 </p>
+                <a href="{{ route('projects.index') }}"
+                   class="mt-4 inline-flex items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                    Ir a mis proyectos
+                </a>
             </article>
         @endif
     </div>

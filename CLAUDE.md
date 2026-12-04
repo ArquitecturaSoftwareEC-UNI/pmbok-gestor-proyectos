@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Estado del proyecto
 
 Proyecto académico (UTPL) de gestión de proyectos de software basado en **PMBOK 7.ª edición** y desarrollado con **Spec-Driven Development (SDD)** usando GitHub Spec Kit.
-- **Fase actual:** Spec `001-base-y-ci` integrada en `main`. Spec `002-usuarios-roles` implementada y subida en rama `002-usuarios-roles` (autenticación MongoDB, roles Superadmin/Administrador, aislamiento por proyecto, gestión de usuarios y bitácora de auditoría).
+- **Fase actual:** Specs `001-base-y-ci` y `002-usuarios-roles` integradas en `main`. Spec `003-portafolio-fases` implementada y subida en rama `003-portafolio-fases` (portafolio filtrable con aislamiento, plantillas de entregables obligatorios PMBOK 7 y motor estricto de fases con aprobaciones).
 - Actualiza este archivo cada vez que se integre una spec a `main`.
 
 ## Organización del equipo (3 integrantes — Opción A)

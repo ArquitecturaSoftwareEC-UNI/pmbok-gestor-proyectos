@@ -33,11 +33,19 @@
                        class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                         Panel
                     </a>
+                    <a href="{{ route('projects.index') }}"
+                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                        Proyectos
+                    </a>
 
                     @if (auth()->user()->isSuperadmin())
                         <a href="{{ route('admin.users.index') }}"
                            class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                             Usuarios
+                        </a>
+                        <a href="{{ route('admin.phase-templates.index') }}"
+                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                            Plantillas
                         </a>
                         <a href="{{ route('admin.audit-logs.index') }}"
                            class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
