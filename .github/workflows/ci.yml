@@ -85,6 +85,25 @@ jobs:
         run: |
           vendor/bin/pest --coverage-clover=build/logs/clover.xml --log-junit=build/logs/junit.xml --min=80
 
+      - name: Prueba de carga ligera y métricas Prometheus
+        id: perf
+        if: always()
+        continue-on-error: true
+        run: |
+          php scripts/load-test.php
+          php -r '
+            $data = json_decode((string) file_get_contents("build/logs/perf-summary.json"), true) ?: [];
+            $out = getenv("GITHUB_OUTPUT");
+            file_put_contents($out,
+              "p95_ms=" . ($data["p95_ms"] ?? "0.00") . "\n" .
+              "rps=" . ($data["rps"] ?? "0.00") . "\n" .
+              "error_rate=" . ($data["error_rate_pct"] ?? "0.00") . "\n" .
+              "memory_mb=" . ($data["memory_peak_mb"] ?? "0.00") . "\n" .
+              "metrics_ok=" . (! empty($data["metrics_ok"]) ? "true" : "false") . "\n",
+              FILE_APPEND
+            );
+          '
+
       - name: Calcular resumen de tests y cobertura
         id: metrics
         if: always()
@@ -159,6 +178,11 @@ jobs:
           SONAR_SCAN_OUTCOME: ${{ steps.sonar_scan.outcome }}
           SONAR_GATE_OUTCOME: ${{ steps.sonar_gate.outcome }}
           SONAR_URL: ${{ secrets.SONAR_HOST_URL }}
+          PERF_P95_MS: ${{ steps.perf.outputs.p95_ms }}
+          PERF_RPS: ${{ steps.perf.outputs.rps }}
+          PERF_ERROR_RATE: ${{ steps.perf.outputs.error_rate }}
+          PERF_MEMORY_MB: ${{ steps.perf.outputs.memory_mb }}
+          PERF_METRICS_OK: ${{ steps.perf.outputs.metrics_ok }}
         with:
           script: |
             const marker = '<!-- pmbok-ci-quality-report -->';
@@ -184,7 +208,17 @@ jobs:
               `| **Cobertura de Código** | ${parseFloat(process.env.COVERAGE_PCT || '0') >= 80 ? '✅ ≥ 80 %' : '❌ < 80 %'} | **${process.env.COVERAGE_PCT || '0.00'} %** |`,
               `| **SonarQube Quality Gate** | ${sonarStatus} | ${sonarLink} |`,
               '',
-              '_Actualizado automáticamente por GitHub Actions (Spec 001)._'
+              '### ⚡ Rendimiento y Observabilidad (Spec 011)',
+              '',
+              '| Métrica | Valor |',
+              '|---|---|',
+              `| **Latencia p95** | ${process.env.PERF_P95_MS || 'N/D'} ms |`,
+              `| **Rendimiento (RPS)** | ${process.env.PERF_RPS || 'N/D'} req/s |`,
+              `| **Tasa de error 5xx** | ${process.env.PERF_ERROR_RATE || '0.00'} % |`,
+              `| **Memoria pico PHP** | ${process.env.PERF_MEMORY_MB || 'N/D'} MB |`,
+              `| **Endpoint Prometheus `/metrics`** | ${process.env.PERF_METRICS_OK === 'true' ? '✅ Disponible' : '❌ Error'} |`,
+              '',
+              '_Actualizado automáticamente por GitHub Actions (Specs 001 + 011)._'
             ].join('\n');
 
             const { data: comments } = await github.rest.issues.listComments({
