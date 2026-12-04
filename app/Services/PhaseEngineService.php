@@ -103,6 +103,60 @@ class PhaseEngineService
         return $project;
     }
 
+    public function setDeliverableState(
+        Project $project,
+        string $code,
+        bool $completed,
+        User $actor,
+        ?string $ipAddress = null,
+    ): Project {
+        if ($project->isClosed()) {
+            return $project;
+        }
+
+        $deliverables = $project->deliverables;
+        $currentPhase = $project->phaseEnum()->value;
+        $updated = false;
+        $previousState = false;
+
+        foreach ($deliverables as $index => $item) {
+            if (($item['code'] ?? '') !== $code || ($item['phase'] ?? '') !== $currentPhase) {
+                continue;
+            }
+
+            $previousState = (bool) ($item['completed'] ?? false);
+
+            if ($previousState === $completed) {
+                return $project;
+            }
+
+            $deliverables[$index]['completed'] = $completed;
+            $deliverables[$index]['completed_at'] = $completed ? now()->toIso8601String() : null;
+            $deliverables[$index]['completed_by'] = $completed ? $actor->name : null;
+            $updated = true;
+            break;
+        }
+
+        if (! $updated) {
+            return $project;
+        }
+
+        $project->deliverables = $deliverables;
+        $project->save();
+
+        $this->auditLogService->record(
+            action: 'project.deliverable_updated',
+            entityType: 'Project',
+            entityId: (string) $project->getKey(),
+            actor: $actor,
+            oldValues: ['code' => $code, 'completed' => $previousState],
+            newValues: ['code' => $code, 'completed' => $completed],
+            ipAddress: $ipAddress,
+        );
+
+        return $project;
+    }
+
     public function advancePhase(Project $project, User $actor, string $comment, ?string $ipAddress = null): Project
     {
         if ($project->isClosed()) {

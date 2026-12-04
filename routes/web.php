@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectInitiationController;
 use App\Http\Controllers\ProjectPhaseController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,17 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->name('projects.deliverables.toggle');
     Route::post('/proyectos/{proyecto}/avanzar-fase', [ProjectPhaseController::class, 'advance'])
         ->name('projects.phases.advance');
+
+    Route::get('/proyectos/{proyecto}/inicio', [ProjectInitiationController::class, 'show'])
+        ->name('projects.initiation.show');
+    Route::put('/proyectos/{proyecto}/inicio/acta', [ProjectInitiationController::class, 'saveCharter'])
+        ->name('projects.initiation.charter.save');
+    Route::post('/proyectos/{proyecto}/inicio/acta/aprobar', [ProjectInitiationController::class, 'approveCharter'])
+        ->name('projects.initiation.charter.approve');
+    Route::post('/proyectos/{proyecto}/inicio/interesados', [ProjectInitiationController::class, 'storeStakeholder'])
+        ->name('projects.initiation.stakeholders.store');
+    Route::delete('/proyectos/{proyecto}/inicio/interesados/{interesado}', [ProjectInitiationController::class, 'destroyStakeholder'])
+        ->name('projects.initiation.stakeholders.destroy');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
