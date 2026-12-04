@@ -31,11 +31,21 @@ WORKDIR /var/www/html
 COPY composer.json ./
 RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 
-COPY . .
+COPY app ./app
+COPY bootstrap ./bootstrap
+COPY config ./config
+COPY database ./database
+COPY public ./public
+COPY resources ./resources
+COPY routes ./routes
+COPY artisan phpunit.xml phpstan.neon pint.json ./
 
 RUN composer dump-autoload --optimize \
     && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache build/logs \
+    && chown -R www-data:www-data storage bootstrap/cache build \
     && chmod -R 775 storage bootstrap/cache build
+
+USER www-data
 
 EXPOSE 9000
 CMD ["php-fpm8.3", "-F"]

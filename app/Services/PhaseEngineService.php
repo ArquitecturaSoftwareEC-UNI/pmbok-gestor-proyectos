@@ -18,7 +18,7 @@ class PhaseEngineService
      */
     public function deliverablesForPhase(Project $project, ProjectPhase $phase): array
     {
-        $deliverables = is_array($project->deliverables) ? $project->deliverables : [];
+        $deliverables = $project->deliverables;
 
         return array_values(array_filter(
             $deliverables,
@@ -58,7 +58,7 @@ class PhaseEngineService
             throw new DomainException('No se pueden modificar entregables de un proyecto cerrado.');
         }
 
-        $deliverables = is_array($project->deliverables) ? $project->deliverables : [];
+        $deliverables = $project->deliverables;
         $currentPhase = $project->phaseEnum()->value;
         $found = false;
         $previousState = false;
@@ -126,7 +126,7 @@ class PhaseEngineService
             throw new DomainException('El comentario de aprobación es obligatorio.');
         }
 
-        $approvals = is_array($project->phase_approvals) ? $project->phase_approvals : [];
+        $approvals = $project->phase_approvals;
         $approvals[] = [
             'from_phase' => $currentPhase->value,
             'to_phase' => $nextPhase->value,

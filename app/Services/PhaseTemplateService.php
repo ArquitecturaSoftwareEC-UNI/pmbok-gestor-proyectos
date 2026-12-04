@@ -116,9 +116,10 @@ class PhaseTemplateService
 
         foreach ($stored as $item) {
             /** @var PhaseDeliverableTemplate $item */
-            $domains = is_array($item->pmbok_domains)
-                ? array_values(array_map(static fn (mixed $d): string => (string) $d, $item->pmbok_domains))
-                : [];
+            $domains = array_values(array_map(
+                static fn (mixed $d): string => (string) $d,
+                $item->pmbok_domains,
+            ));
 
             $result[] = [
                 'code' => (string) $item->code,
