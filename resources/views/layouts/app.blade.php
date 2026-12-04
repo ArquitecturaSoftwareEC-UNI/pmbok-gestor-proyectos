@@ -15,35 +15,71 @@
     </a>
 
     <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-            <div class="flex items-center gap-3">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+            <a href="{{ auth()->check() ? route('dashboard') : route('status') }}"
+               class="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                 <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700 text-sm font-bold text-white" aria-hidden="true">
                     PM
                 </span>
-                <div>
-                    <p class="text-base font-semibold text-slate-900">{{ config('app.name', 'Gestor de Proyectos PMBOK') }}</p>
-                    <p class="text-xs text-slate-600">Marco de referencia PMBOK 7.ª edición</p>
-                </div>
-            </div>
-            <nav aria-label="Navegación principal" class="flex items-center gap-4">
-                <a href="{{ route('status') }}"
-                   class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-                    Estado
-                </a>
-                <a href="{{ route('health') }}"
-                   class="rounded-md px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-                    API /health
-                </a>
+                <span>
+                    <span class="block text-base font-semibold text-slate-900">{{ config('app.name', 'Gestor de Proyectos PMBOK') }}</span>
+                    <span class="block text-xs text-slate-600">Marco de referencia PMBOK 7.ª edición</span>
+                </span>
+            </a>
+
+            <nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-2">
+                @auth
+                    <a href="{{ route('dashboard') }}"
+                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                        Panel
+                    </a>
+
+                    @if (auth()->user()->isSuperadmin())
+                        <a href="{{ route('admin.users.index') }}"
+                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                            Usuarios
+                        </a>
+                        <a href="{{ route('admin.audit-logs.index') }}"
+                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                            Auditoría
+                        </a>
+                    @endif
+
+                    <form method="POST" action="{{ route('logout') }}" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                            Cerrar sesión
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('status') }}"
+                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                        Estado
+                    </a>
+                    <a href="{{ route('login') }}"
+                       class="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                        Iniciar sesión
+                    </a>
+                @endauth
             </nav>
         </div>
     </header>
 
-    <main id="contenido-principal" class="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+    <main id="contenido-principal" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        @if (session('status'))
+            <div role="status"
+                 aria-live="polite"
+                 class="mb-6 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+                {{ session('status') }}
+            </div>
+        @endif
+
         @yield('content')
     </main>
 
     <footer class="border-t border-slate-200 bg-white">
-        <div class="mx-auto max-w-5xl px-4 py-4 text-sm text-slate-600 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-6xl px-4 py-4 text-sm text-slate-600 sm:px-6 lg:px-8">
             ArquitecturaSoftwareEC-UNI · Gestor de Proyectos de Software (PMBOK 7.ª edición)
         </div>
     </footer>
