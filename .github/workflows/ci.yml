@@ -1,0 +1,229 @@
+name: CI Calidad y Pruebas
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  quality:
+    name: Build, Análisis Estático, Tests y SonarQube
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: mongodb
+      DB_DSN: mongodb://127.0.0.1:27017
+      DB_DATABASE: pmbok_gestor_test
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar PHP 8.3 con MongoDB y PCOV
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mongodb, pcov, zip, mbstring
+          coverage: pcov
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependencias Composer
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Instalar dependencias Frontend y compilar assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Preparar directorios de reportes
+        run: mkdir -p build/logs
+
+      - name: Análisis de estilo (Laravel Pint)
+        id: pint
+        continue-on-error: true
+        run: vendor/bin/pint --test
+
+      - name: Análisis estático (Larastan / PHPStan)
+        id: phpstan
+        continue-on-error: true
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Ejecutar tests con cobertura (Pest / PHPUnit)
+        id: tests
+        continue-on-error: true
+        run: |
+          vendor/bin/pest --coverage-clover=build/logs/clover.xml --log-junit=build/logs/junit.xml --min=80
+
+      - name: Calcular resumen de tests y cobertura
+        id: metrics
+        if: always()
+        run: |
+          php -r '
+            $tests = 0; $failures = 0; $errors = 0;
+            if (file_exists("build/logs/junit.xml")) {
+              $xml = simplexml_load_file("build/logs/junit.xml");
+              $suite = $xml->testsuite[0] ?? $xml;
+              $tests = (int) ($suite["tests"] ?? 0);
+              $failures = (int) ($suite["failures"] ?? 0);
+              $errors = (int) ($suite["errors"] ?? 0);
+            }
+            $passed = max(0, $tests - $failures - $errors);
+            $coverage = "0.00";
+            if (file_exists("build/logs/clover.xml")) {
+              $clover = simplexml_load_file("build/logs/clover.xml");
+              $m = $clover->project->metrics;
+              $stmts = (int) ($m["statements"] ?? 0);
+              $covered = (int) ($m["coveredstatements"] ?? 0);
+              if ($stmts > 0) {
+                $coverage = number_format(($covered / $stmts) * 100, 2);
+              }
+            }
+            $out = getenv("GITHUB_OUTPUT");
+            file_put_contents($out, "total={$tests}\npassed={$passed}\nfailed=" . ($failures + $errors) . "\ncoverage={$coverage}\n", FILE_APPEND);
+          '
+
+      - name: Verificar configuración de SonarQube
+        id: sonar_config
+        if: always()
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ] && [ -n "$SONAR_HOST_URL" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Análisis de calidad con SonarQube
+        id: sonar_scan
+        if: ${{ steps.sonar_config.outputs.enabled == 'true' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        uses: SonarSource/sonarqube-scan-action@v5
+        continue-on-error: true
+
+      - name: Verificar Quality Gate de SonarQube
+        id: sonar_gate
+        if: ${{ steps.sonar_scan.outcome == 'success' }}
+        uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
+        continue-on-error: true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+      - name: Publicar comentario automático de calidad en el PR
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          PINT_OUTCOME: ${{ steps.pint.outcome }}
+          PHPSTAN_OUTCOME: ${{ steps.phpstan.outcome }}
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          TOTAL_TESTS: ${{ steps.metrics.outputs.total }}
+          PASSED_TESTS: ${{ steps.metrics.outputs.passed }}
+          FAILED_TESTS: ${{ steps.metrics.outputs.failed }}
+          COVERAGE_PCT: ${{ steps.metrics.outputs.coverage }}
+          SONAR_SCAN_OUTCOME: ${{ steps.sonar_scan.outcome }}
+          SONAR_GATE_OUTCOME: ${{ steps.sonar_gate.outcome }}
+          SONAR_URL: ${{ secrets.SONAR_HOST_URL }}
+        with:
+          script: |
+            const marker = '<!-- pmbok-ci-quality-report -->';
+            const icon = (outcome) => outcome === 'success' ? '✅ Aprobado' : (outcome === 'skipped' ? '⚠️ Pendiente de configurar' : '❌ Fallido');
+
+            const sonarLink = process.env.SONAR_URL
+              ? `[Ver informe en SonarQube](${process.env.SONAR_URL}/dashboard?id=ArquitecturaSoftwareEC-UNI_pmbok-gestor-proyectos)`
+              : 'Configura los secretos `SONAR_HOST_URL` y `SONAR_TOKEN` en GitHub';
+
+            const sonarStatus = process.env.SONAR_SCAN_OUTCOME === 'skipped'
+              ? '⚠️ No configurado'
+              : icon(process.env.SONAR_GATE_OUTCOME);
+
+            const body = [
+              marker,
+              '## 📊 Reporte Automático de Calidad (CI)',
+              '',
+              '| Verificación | Estado | Detalle |',
+              '|---|---|---|',
+              `| **Estilo (Laravel Pint)** | ${icon(process.env.PINT_OUTCOME)} | Formato de código PHP |`,
+              `| **Análisis Estático (Larastan)** | ${icon(process.env.PHPSTAN_OUTCOME)} | Nivel 5 en \`app/\` |`,
+              `| **Pruebas Automatizadas** | ${icon(process.env.TESTS_OUTCOME)} | ${process.env.PASSED_TESTS}/${process.env.TOTAL_TESTS} aprobadas (${process.env.FAILED_TESTS} fallidas) |`,
+              `| **Cobertura de Código** | ${parseFloat(process.env.COVERAGE_PCT || '0') >= 80 ? '✅ ≥ 80 %' : '❌ < 80 %'} | **${process.env.COVERAGE_PCT || '0.00'} %** |`,
+              `| **SonarQube Quality Gate** | ${sonarStatus} | ${sonarLink} |`,
+              '',
+              '_Actualizado automáticamente por GitHub Actions (Spec 001)._'
+            ].join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Bloquear merge si falló alguna verificación de calidad
+        if: always()
+        run: |
+          if [ "${{ steps.pint.outcome }}" != "success" ]; then
+            echo "❌ Laravel Pint falló."
+            exit 1
+          fi
+          if [ "${{ steps.phpstan.outcome }}" != "success" ]; then
+            echo "❌ Larastan falló."
+            exit 1
+          fi
+          if [ "${{ steps.tests.outcome }}" != "success" ]; then
+            echo "❌ Los tests o la cobertura mínima (80 %) fallaron."
+            exit 1
+          fi
+          if [ "${{ steps.sonar_scan.outcome }}" != "skipped" ] && [ "${{ steps.sonar_gate.outcome }}" != "success" ]; then
+            echo "❌ El Quality Gate de SonarQube falló."
+            exit 1
+          fi
