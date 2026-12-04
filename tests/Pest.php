@@ -5,6 +5,9 @@ use App\Enums\ProjectStatus;
 use App\Enums\UserRole;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\PhaseTemplateService;
+use App\Services\ProjectService;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -40,4 +43,18 @@ function createTestProject(User $manager, array $overrides = []): Project
         'deliverables' => [],
         'phase_approvals' => [],
     ], $overrides));
+}
+
+function createManagedProject(User $pmo, User $manager, string $code = 'PRJ-INI'): Project
+{
+    $audit = new AuditLogService;
+
+    return (new ProjectService(new PhaseTemplateService($audit), $audit))->create([
+        'code' => $code,
+        'name' => 'Proyecto '.$code,
+        'description' => 'Proyecto de prueba PMBOK',
+        'sponsor' => 'Dirección Ejecutiva',
+        'manager_id' => (string) $manager->getKey(),
+        'preliminary_budget' => 50000,
+    ], $pmo);
 }
