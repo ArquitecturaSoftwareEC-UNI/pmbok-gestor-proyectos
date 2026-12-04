@@ -216,7 +216,7 @@ jobs:
               `| **Rendimiento (RPS)** | ${process.env.PERF_RPS || 'N/D'} req/s |`,
               `| **Tasa de error 5xx** | ${process.env.PERF_ERROR_RATE || '0.00'} % |`,
               `| **Memoria pico PHP** | ${process.env.PERF_MEMORY_MB || 'N/D'} MB |`,
-              `| **Endpoint Prometheus `/metrics`** | ${process.env.PERF_METRICS_OK === 'true' ? '✅ Disponible' : '❌ Error'} |`,
+              `| **Endpoint Prometheus \`/metrics\`** | ${process.env.PERF_METRICS_OK === 'true' ? '✅ Disponible' : '❌ Error'} |`,
               '',
               '_Actualizado automáticamente por GitHub Actions (Specs 001 + 011)._'
             ].join('\n');

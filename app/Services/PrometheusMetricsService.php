@@ -42,8 +42,8 @@ class PrometheusMetricsService
         }
 
         $state['buckets']['+Inf'] = ($state['buckets']['+Inf'] ?? 0) + 1;
-        $state['duration_sum'] = (float) ($state['duration_sum'] ?? 0.0) + max(0.0, $durationSeconds);
-        $state['duration_count'] = (int) ($state['duration_count'] ?? 0) + 1;
+        $state['duration_sum'] = $state['duration_sum'] + max(0.0, $durationSeconds);
+        $state['duration_count'] = $state['duration_count'] + 1;
 
         Cache::forever(self::CACHE_KEY, $state);
     }
@@ -66,7 +66,7 @@ class PrometheusMetricsService
     public function summarySnapshot(): array
     {
         $state = $this->loadState();
-        $total = (int) ($state['duration_count'] ?? 0);
+        $total = $state['duration_count'];
         $errors5xx = (int) ($state['errors']['5xx'] ?? 0);
         $errorRate = $total > 0 ? round(($errors5xx / $total) * 100, 2) : 0.0;
 
@@ -121,8 +121,8 @@ class PrometheusMetricsService
             );
         }
         $lines[] = sprintf('pmbok_http_request_duration_seconds_bucket{le="+Inf"} %d', (int) ($state['buckets']['+Inf'] ?? 0));
-        $lines[] = sprintf('pmbok_http_request_duration_seconds_sum %.6f', (float) ($state['duration_sum'] ?? 0.0));
-        $lines[] = sprintf('pmbok_http_request_duration_seconds_count %d', (int) ($state['duration_count'] ?? 0));
+        $lines[] = sprintf('pmbok_http_request_duration_seconds_sum %.6f', $state['duration_sum']);
+        $lines[] = sprintf('pmbok_http_request_duration_seconds_count %d', $state['duration_count']);
 
         $lines[] = '# HELP pmbok_php_memory_usage_bytes Memoria PHP actualmente asignada en bytes.';
         $lines[] = '# TYPE pmbok_php_memory_usage_bytes gauge';
@@ -184,7 +184,7 @@ class PrometheusMetricsService
      */
     private function estimateP95Ms(array $state): float
     {
-        $total = (int) ($state['duration_count'] ?? 0);
+        $total = $state['duration_count'];
 
         if ($total === 0) {
             return 0.0;

@@ -1,10 +1,9 @@
 <?php
 
-use App\Services\HealthCheckService;
 use App\Services\PrometheusMetricsService;
 
 beforeEach(function (): void {
-    (new PrometheusMetricsService(new HealthCheckService))->reset();
+    app(PrometheusMetricsService::class)->reset();
 });
 
 it('expone /metrics en formato Prometheus y registra peticiones HTTP vía middleware sin contarse a sí mismo', function (): void {

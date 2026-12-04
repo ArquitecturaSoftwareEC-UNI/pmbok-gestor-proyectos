@@ -4,17 +4,16 @@ use App\Enums\ProjectPhase;
 use App\Enums\UserRole;
 use App\Models\Project;
 use App\Models\User;
-use App\Services\HealthCheckService;
 use App\Services\PrometheusMetricsService;
 
 beforeEach(function (): void {
     Project::query()->delete();
     User::query()->delete();
-    (new PrometheusMetricsService(new HealthCheckService))->reset();
+    app(PrometheusMetricsService::class)->reset();
 });
 
 it('registra peticiones HTTP, errores, buckets de latencia y calcula el resumen', function (): void {
-    $service = new PrometheusMetricsService(new HealthCheckService);
+    $service = app(PrometheusMetricsService::class);
 
     $service->recordRequest('GET', 'projects.index', 200, 0.03);
     $service->recordRequest('GET', 'projects.index', 200, 0.08);
@@ -37,7 +36,7 @@ it('renderiza métricas en formato Prometheus incluyendo proyectos por fase y us
         'current_phase' => ProjectPhase::Planificacion->value,
     ]);
 
-    $service = new PrometheusMetricsService(new HealthCheckService);
+    $service = app(PrometheusMetricsService::class);
     $service->recordRequest('GET', 'health', 200, 0.02);
 
     $output = $service->renderPrometheusText();
