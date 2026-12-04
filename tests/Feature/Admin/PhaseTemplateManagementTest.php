@@ -13,21 +13,8 @@ beforeEach(function (): void {
 });
 
 it('permite al Superadmin gestionar plantillas de entregables por fase y bloquea al Administrador', function (): void {
-    $pmo = User::query()->create([
-        'name' => 'PMO',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
-
-    $manager = User::query()->create([
-        'name' => 'Gerente',
-        'email' => 'gerente@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $pmo = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'PMO');
+    $manager = createTestUser(UserRole::Administrador, 'gerente@pmbok.test', 'Gerente');
 
     $this->actingAs($manager)
         ->get('/admin/entregables-fase')

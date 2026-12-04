@@ -15,21 +15,8 @@ beforeEach(function (): void {
 });
 
 it('permite al Superadmin crear, editar y consultar el portafolio de proyectos', function (): void {
-    $pmo = User::query()->create([
-        'name' => 'Líder PMO',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
-
-    $manager = User::query()->create([
-        'name' => 'Gerente Uno',
-        'email' => 'g1@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $pmo = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'Líder PMO');
+    $manager = createTestUser(UserRole::Administrador, 'g1@pmbok.test', 'Gerente Uno');
 
     $this->actingAs($pmo)
         ->get('/proyectos/crear')
@@ -80,29 +67,9 @@ it('permite al Superadmin crear, editar y consultar el portafolio de proyectos',
 });
 
 it('aísla estrictamente a los gerentes en el portafolio y detalle de proyectos', function (): void {
-    $pmo = User::query()->create([
-        'name' => 'PMO',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
-
-    $managerA = User::query()->create([
-        'name' => 'Gerente A',
-        'email' => 'a@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
-
-    $managerB = User::query()->create([
-        'name' => 'Gerente B',
-        'email' => 'b@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $pmo = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'PMO');
+    $managerA = createTestUser(UserRole::Administrador, 'a@pmbok.test', 'Gerente A');
+    $managerB = createTestUser(UserRole::Administrador, 'b@pmbok.test', 'Gerente B');
 
     $this->actingAs($pmo)->post('/proyectos', [
         'code' => 'PRJ-A1',

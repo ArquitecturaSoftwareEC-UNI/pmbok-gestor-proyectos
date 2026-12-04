@@ -19,13 +19,7 @@ beforeEach(function (): void {
 });
 
 it('bloquea el avance de fase si existen entregables obligatorios pendientes', function (): void {
-    $actor = User::query()->create([
-        'name' => 'Gerente A',
-        'email' => 'gerente@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $actor = createTestUser(UserRole::Administrador, 'gerente@pmbok.test', 'Gerente A');
 
     $audit = new AuditLogService;
     $projectService = new ProjectService(new PhaseTemplateService($audit), $audit);
@@ -48,13 +42,7 @@ it('bloquea el avance de fase si existen entregables obligatorios pendientes', f
 });
 
 it('impide modificar un entregable de una fase distinta a la actual', function (): void {
-    $actor = User::query()->create([
-        'name' => 'Gerente A',
-        'email' => 'gerente@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $actor = createTestUser(UserRole::Administrador, 'gerente@pmbok.test', 'Gerente A');
 
     $audit = new AuditLogService;
     $projectService = new ProjectService(new PhaseTemplateService($audit), $audit);
@@ -74,13 +62,7 @@ it('impide modificar un entregable de una fase distinta a la actual', function (
 });
 
 it('avanza de Inicio a Planificación al completar los entregables obligatorios y registra aprobación y auditoría', function (): void {
-    $actor = User::query()->create([
-        'name' => 'Gerente A',
-        'email' => 'gerente@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $actor = createTestUser(UserRole::Administrador, 'gerente@pmbok.test', 'Gerente A');
 
     $audit = new AuditLogService;
     $projectService = new ProjectService(new PhaseTemplateService($audit), $audit);
@@ -111,30 +93,15 @@ it('avanza de Inicio a Planificación al completar los entregables obligatorios 
 });
 
 it('impide avanzar más allá de la fase final de Cierre', function (): void {
-    $actor = User::query()->create([
-        'name' => 'Superadmin',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
+    $actor = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'Superadmin');
 
     $audit = new AuditLogService;
     $engine = new PhaseEngineService($audit);
 
-    $project = Project::query()->create([
+    $project = createTestProject($actor, [
         'code' => 'PRJ-END',
         'name' => 'Proyecto en Cierre',
-        'description' => 'Desc',
-        'sponsor' => 'Sponsor',
-        'manager_id' => (string) $actor->getKey(),
-        'manager_name' => $actor->name,
         'current_phase' => ProjectPhase::Cierre->value,
-        'phase_started_at' => now(),
-        'status' => 'activo',
-        'preliminary_budget' => 10000,
-        'deliverables' => [],
-        'phase_approvals' => [],
     ]);
 
     expect($engine->canAdvance($project))->toBeFalse();

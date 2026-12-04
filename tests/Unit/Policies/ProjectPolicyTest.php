@@ -14,58 +14,20 @@ beforeEach(function (): void {
 });
 
 it('autoriza correctamente proyectos y fases según rol y propiedad del proyecto', function (): void {
-    $pmo = User::query()->create([
-        'name' => 'PMO',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
+    $pmo = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'PMO');
+    $owner = createTestUser(UserRole::Administrador, 'propio@pmbok.test', 'Gerente Propio');
+    $other = createTestUser(UserRole::Administrador, 'ajeno@pmbok.test', 'Gerente Ajeno');
 
-    $owner = User::query()->create([
-        'name' => 'Gerente Propio',
-        'email' => 'propio@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
-
-    $other = User::query()->create([
-        'name' => 'Gerente Ajeno',
-        'email' => 'ajeno@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
-
-    $activeProject = Project::query()->create([
+    $activeProject = createTestProject($owner, [
         'code' => 'PRJ-ACT',
         'name' => 'Activo',
-        'description' => 'Desc',
-        'sponsor' => 'Sponsor',
-        'manager_id' => (string) $owner->getKey(),
-        'manager_name' => $owner->name,
-        'current_phase' => ProjectPhase::Inicio->value,
-        'phase_started_at' => now(),
-        'status' => ProjectStatus::Activo->value,
-        'preliminary_budget' => 10000,
-        'deliverables' => [],
-        'phase_approvals' => [],
     ]);
 
-    $closedProject = Project::query()->create([
+    $closedProject = createTestProject($owner, [
         'code' => 'PRJ-CLS',
         'name' => 'Cerrado',
-        'description' => 'Desc',
-        'sponsor' => 'Sponsor',
-        'manager_id' => (string) $owner->getKey(),
-        'manager_name' => $owner->name,
         'current_phase' => ProjectPhase::Cierre->value,
-        'phase_started_at' => now(),
         'status' => ProjectStatus::Cerrado->value,
-        'preliminary_budget' => 10000,
-        'deliverables' => [],
-        'phase_approvals' => [],
     ]);
 
     $policy = new ProjectPolicy;

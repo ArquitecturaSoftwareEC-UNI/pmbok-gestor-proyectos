@@ -19,21 +19,8 @@ beforeEach(function (): void {
 });
 
 it('crea un proyecto en fase Inicio con entregables PMBOK y auditoría', function (): void {
-    $pmo = User::query()->create([
-        'name' => 'Líder PMO',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
-
-    $manager = User::query()->create([
-        'name' => 'Gerente Uno',
-        'email' => 'g1@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $pmo = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'Líder PMO');
+    $manager = createTestUser(UserRole::Administrador, 'g1@pmbok.test', 'Gerente Uno');
 
     $audit = new AuditLogService;
     $service = new ProjectService(new PhaseTemplateService($audit), $audit);
@@ -58,29 +45,9 @@ it('crea un proyecto en fase Inicio con entregables PMBOK y auditoría', functio
 });
 
 it('aísla el portafolio por gerente y permite filtros al Superadmin', function (): void {
-    $pmo = User::query()->create([
-        'name' => 'PMO',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
-
-    $managerA = User::query()->create([
-        'name' => 'Gerente A',
-        'email' => 'a@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
-
-    $managerB = User::query()->create([
-        'name' => 'Gerente B',
-        'email' => 'b@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $pmo = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'PMO');
+    $managerA = createTestUser(UserRole::Administrador, 'a@pmbok.test', 'Gerente A');
+    $managerB = createTestUser(UserRole::Administrador, 'b@pmbok.test', 'Gerente B');
 
     $audit = new AuditLogService;
     $service = new ProjectService(new PhaseTemplateService($audit), $audit);

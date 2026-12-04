@@ -18,29 +18,9 @@ beforeEach(function (): void {
 });
 
 it('bloquea el avance con entregables pendientes y permite avanzar tras completarlos', function (): void {
-    $pmo = User::query()->create([
-        'name' => 'PMO',
-        'email' => 'pmo@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Superadmin->value,
-        'is_active' => true,
-    ]);
-
-    $manager = User::query()->create([
-        'name' => 'Gerente A',
-        'email' => 'a@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
-
-    $otherManager = User::query()->create([
-        'name' => 'Gerente B',
-        'email' => 'b@pmbok.test',
-        'password' => 'Secreta123!',
-        'role' => UserRole::Administrador->value,
-        'is_active' => true,
-    ]);
+    $pmo = createTestUser(UserRole::Superadmin, 'pmo@pmbok.test', 'PMO');
+    $manager = createTestUser(UserRole::Administrador, 'a@pmbok.test', 'Gerente A');
+    $otherManager = createTestUser(UserRole::Administrador, 'b@pmbok.test', 'Gerente B');
 
     $audit = new AuditLogService;
     $project = (new ProjectService(new PhaseTemplateService($audit), $audit))->create([
