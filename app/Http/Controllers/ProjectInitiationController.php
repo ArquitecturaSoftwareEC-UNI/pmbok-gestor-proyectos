@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
-class ProjectInitiationController extends Controller
+class ProjectInitiationController
 {
     public function __construct(
         private readonly InitiationService $initiationService,
