@@ -4,7 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-Proyecto académico (UTPL) de gestión de proyectos. Por ahora no hay código fuente, ni sistema de build, ni tests: el directorio solo contiene la configuración de skills de Claude Code. Actualiza este archivo cuando se añada código o entregables.
+Proyecto académico (UTPL) de gestión de proyectos de software basado en **PMBOK 7.ª edición** y desarrollado con **Spec-Driven Development (SDD)** usando GitHub Spec Kit.
+- **Fase actual:** Spec `001-base-y-ci` implementada y subida en rama `001-base-y-ci` (Laravel 12 + MongoDB + Blade/Tailwind WCAG 2.2 AA + Docker Compose + Pest/Pint/Larastan + GitHub Actions/SonarQube), lista para abrir Pull Request hacia `main`.
+- Actualiza este archivo cada vez que se integre una spec a `main`.
+
+## Organización del equipo (3 integrantes — Opción A)
+
+- **Líder:** `001`, `002`, `003`, `004`, `011` (arranque y observabilidad) y `010` (CMI completo al final).
+- **Compañero 1 (Fases PMBOK):** `006` → `007` → `008` → `009`.
+- **Compañero 2 (CMI básico y UX/Entrega):** `005` y `012`.
+
+### Flujo de trabajo obligatorio en Git
+- Nunca hacer `push` directo a `main`. Cada spec se desarrolla en su propia rama (`NNN-nombre`, por ejemplo `001-base-y-ci`) y se integra mediante Pull Request.
+- Cada spec sigue el ciclo SDD: `spec.md` → aclaraciones → `plan.md` → `tasks.md` → implementación con tests primero (TDD) → PR con Quality Gate en verde.
+
+## Regla obligatoria de observabilidad (MCP Prometheus + Grafana)
+
+A partir de que la spec **`011-observabilidad`** esté integrada en `main`, **antes de hacer `git push` o abrir/actualizar un Pull Request** al finalizar cualquier spec:
+1. La IA DEBE levantar/verificar el entorno local (`docker compose up`) y ejecutar la prueba de carga corta.
+2. La IA DEBE consultar **Prometheus y Grafana mediante el servidor MCP configurado** para revisar:
+   - Latencia p95
+   - Tasa de errores HTTP (4xx/5xx)
+   - Peticiones por segundo (RPS)
+   - Uso de memoria y alertas activas
+3. La IA DEBE presentar un resumen claro en español sencillo al desarrollador indicando si los valores están en verde o si hay alertas.
+4. Si existe alguna anomalía, error o degradación fuera de umbral, la IA DEBE investigar y corregir el problema **antes** de subir los cambios a GitHub.
 
 ## Marco de referencia: PMBOK 7.ª edición
 
