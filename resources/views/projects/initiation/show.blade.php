@@ -21,6 +21,12 @@
         </a>
     </div>
 
+    @cannot('managePhase', $project)
+        <div role="status" class="rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-sm font-medium text-slate-800">
+            Proyecto en modo de solo lectura. Los artefactos de Inicio pueden consultarse pero no admiten modificaciones.
+        </div>
+    @endcannot
+
     @error('charter')
         <div role="alert" class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-900">
             {{ $message }}
@@ -47,10 +53,15 @@
             </span>
         </div>
 
+        @php
+            $canEditPhase = auth()->user()->can('managePhase', $project);
+        @endphp
+
         <form method="POST" action="{{ route('projects.initiation.charter.save', $project) }}" class="mt-6 space-y-5">
             @csrf
             @method('PUT')
 
+            <fieldset @disabled(! $canEditPhase) class="space-y-5">
             <div class="grid gap-4 md:grid-cols-2">
                 <div>
                     <label for="development_approach" class="block text-sm font-medium text-slate-900">Enfoque de desarrollo PMBOK 7</label>
@@ -113,6 +124,7 @@
                               class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900">{{ old('constraints', $charter?->constraints) }}</textarea>
                 </div>
             </div>
+            </fieldset>
 
             @can('managePhase', $project)
                 <div class="flex justify-end">
@@ -136,7 +148,10 @@
                 </div>
             @elseif ($charter !== null)
                 @can('managePhase', $project)
-                    <form method="POST" action="{{ route('projects.initiation.charter.approve', $project) }}" class="mt-4 grid gap-4 md:grid-cols-3">
+                    <form method="POST"
+                          action="{{ route('projects.initiation.charter.approve', $project) }}"
+                          data-confirm="¿Confirmas registrar la aprobación formal del Sponsor sobre el Acta de Constitución?"
+                          class="mt-4 grid gap-4 md:grid-cols-3">
                         @csrf
                         <div>
                             <label for="sponsor_name" class="block text-sm font-medium text-slate-900">Nombre del Sponsor</label>
@@ -262,8 +277,9 @@
             </form>
         @endcan
 
-        <div class="mt-6 overflow-x-auto">
+        <div tabindex="0" role="region" aria-labelledby="cap-interesados" class="mt-6 overflow-x-auto rounded-lg border border-slate-200">
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <caption id="cap-interesados" class="sr-only">Registro de interesados del proyecto {{ $project->name }}</caption>
                 <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-700">
                     <tr>
                         <th scope="col" class="px-4 py-3">Interesado</th>
@@ -295,11 +311,14 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 @can('managePhase', $project)
-                                    <form method="POST" action="{{ route('projects.initiation.stakeholders.destroy', [$project, $stakeholder]) }}" class="inline">
+                                    <form method="POST"
+                                          action="{{ route('projects.initiation.stakeholders.destroy', [$project, $stakeholder]) }}"
+                                          data-confirm="¿Confirmas eliminar al interesado {{ $stakeholder->name }} del registro?"
+                                          class="inline">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">
-                                            Eliminar
+                                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold text-red-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                                            Eliminar <span class="sr-only">a {{ $stakeholder->name }}</span>
                                         </button>
                                     </form>
                                 @endcan

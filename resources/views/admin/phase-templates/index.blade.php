@@ -57,8 +57,9 @@
         </div>
     </form>
 
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-        <table class="min-w-full divide-y divide-slate-200 text-left text-sm" aria-label="Plantillas personalizadas de entregables">
+    <div tabindex="0" role="region" aria-labelledby="cap-plantillas" class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <caption id="cap-plantillas" class="sr-only">Plantillas personalizadas de entregables</caption>
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-700">
                 <tr>
                     <th scope="col" class="px-4 py-3">Código</th>
@@ -76,12 +77,13 @@
                         <td class="px-4 py-3 text-slate-700">{{ $tpl->phase }}</td>
                         <td class="px-4 py-3">{{ $tpl->required ? 'Sí' : 'No' }}</td>
                         <td class="px-4 py-3 text-right">
-                            <form method="POST" action="{{ route('admin.phase-templates.destroy', $tpl) }}"
-                                  onsubmit="return confirm('¿Eliminar la plantilla {{ $tpl->code }}?');">
+                            <form method="POST"
+                                  action="{{ route('admin.phase-templates.destroy', $tpl) }}"
+                                  data-confirm="¿Confirmas eliminar la plantilla de entregable {{ $tpl->code }}?">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="rounded-md bg-red-700 px-3 py-1 text-xs font-semibold text-white hover:bg-red-800">
-                                    Eliminar
+                                <button type="submit" class="rounded-md bg-red-700 px-3 py-1 text-xs font-semibold text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                                    Eliminar <span class="sr-only">plantilla {{ $tpl->code }}</span>
                                 </button>
                             </form>
                         </td>

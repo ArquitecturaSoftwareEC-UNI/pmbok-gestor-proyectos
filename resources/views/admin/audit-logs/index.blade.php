@@ -54,8 +54,9 @@
         </div>
     </form>
 
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-        <table class="min-w-full divide-y divide-slate-200 text-left text-sm" aria-label="Registros de la bitácora de auditoría">
+    <div tabindex="0" role="region" aria-labelledby="cap-auditoria" class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <caption id="cap-auditoria" class="sr-only">Registros de la bitácora de auditoría</caption>
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-700">
                 <tr>
                     <th scope="col" class="px-4 py-3">Fecha y hora</th>
