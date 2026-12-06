@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Estado del proyecto
 
 Proyecto académico (UTPL) de gestión de proyectos de software basado en **PMBOK 7.ª edición** y desarrollado con **Spec-Driven Development (SDD)** usando GitHub Spec Kit.
-- **Fase actual:** Specs `001-base-y-ci` y `002-usuarios-roles` integradas en `main`. Spec `003-portafolio-fases` implementada y subida en rama `003-portafolio-fases` (portafolio filtrable con aislamiento, plantillas de entregables obligatorios PMBOK 7 y motor estricto de fases con aprobaciones).
+- **Fase actual:** Specs `001-base-y-ci`, `002-usuarios-roles`, `003-portafolio-fases`, `004-fase-inicio` y `011-observabilidad` integradas en `main`. Spec `012-calidad-ux-docs` implementada en rama `012-calidad-ux-docs` (auditoría UX/Nielsen y WCAG 2.2 AA con `<dialog>` nativo accesible, localización `lang/es/`, seeders demostrativos con 1 Superadmin + 3 Gerentes + 5 Proyectos PMBOK 7 y documentación integral de arquitectura, datos y roles).
 - Actualiza este archivo cada vez que se integre una spec a `main`.
 
 ## Organización del equipo (3 integrantes — Opción A)
