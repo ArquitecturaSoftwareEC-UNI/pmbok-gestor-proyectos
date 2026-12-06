@@ -30,25 +30,35 @@
             <nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-2">
                 @auth
                     <a href="{{ route('dashboard') }}"
-                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                       @if (request()->routeIs('dashboard')) aria-current="page" @endif
+                       class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('dashboard') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                         Panel
                     </a>
                     <a href="{{ route('projects.index') }}"
-                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                       @if (request()->routeIs('projects.*')) aria-current="page" @endif
+                       class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('projects.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                         Proyectos
                     </a>
 
                     @if (auth()->user()->isSuperadmin())
+                        <a href="{{ route('cmi.portfolio') }}"
+                           @if (request()->routeIs('cmi.portfolio')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('cmi.portfolio') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                            CMI Portafolio
+                        </a>
                         <a href="{{ route('admin.users.index') }}"
-                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                           @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.users.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                             Usuarios
                         </a>
                         <a href="{{ route('admin.phase-templates.index') }}"
-                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                           @if (request()->routeIs('admin.phase-templates.*')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.phase-templates.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                             Plantillas
                         </a>
                         <a href="{{ route('admin.audit-logs.index') }}"
-                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                           @if (request()->routeIs('admin.audit-logs.*')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.audit-logs.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                             Auditoría
                         </a>
                     @endif

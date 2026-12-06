@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\PhaseTemplateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\CmiController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MetricsController;
@@ -31,11 +32,13 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/portafolio/cmi', [CmiController::class, 'portfolio'])->name('cmi.portfolio');
 
     Route::get('/proyectos', [ProjectController::class, 'index'])->name('projects.index');
     Route::get('/proyectos/crear', [ProjectController::class, 'create'])->name('projects.create');
     Route::post('/proyectos', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('/proyectos/{proyecto}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::get('/proyectos/{proyecto}/cmi', [CmiController::class, 'project'])->name('projects.cmi');
     Route::get('/proyectos/{proyecto}/editar', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::put('/proyectos/{proyecto}', [ProjectController::class, 'update'])->name('projects.update');
 

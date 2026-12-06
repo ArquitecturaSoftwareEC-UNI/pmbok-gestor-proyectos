@@ -17,6 +17,10 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('projects.cmi', $project) }}"
+               class="rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                CMI del proyecto
+            </a>
             <a href="{{ route('projects.initiation.show', $project) }}"
                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                 Fase Inicio: Acta e Interesados
