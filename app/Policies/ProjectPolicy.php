@@ -12,6 +12,11 @@ class ProjectPolicy
         return (bool) $user->is_active;
     }
 
+    public function viewPortfolioCmi(User $user): bool
+    {
+        return (bool) $user->is_active && $user->isSuperadmin();
+    }
+
     public function view(User $user, Project $project): bool
     {
         if (! $user->is_active) {
