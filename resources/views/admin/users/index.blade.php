@@ -18,8 +18,9 @@
         </a>
     </div>
 
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-        <table class="min-w-full divide-y divide-slate-200 text-left text-sm" aria-label="Listado de usuarios del sistema">
+    <div tabindex="0" role="region" aria-labelledby="cap-usuarios" class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <caption id="cap-usuarios" class="sr-only">Listado de usuarios del sistema</caption>
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-700">
                 <tr>
                     <th scope="col" class="px-4 py-3">Nombre</th>
@@ -50,12 +51,13 @@
                                 @can('toggleActive', $item)
                                     <form method="POST"
                                           action="{{ route('admin.users.toggle-active', $item) }}"
-                                          onsubmit="return confirm('¿Confirmas {{ $item->is_active ? 'desactivar' : 'activar' }} al usuario {{ $item->name }}?');">
+                                          data-confirm="¿Confirmas {{ $item->is_active ? 'desactivar' : 'activar' }} la cuenta de {{ $item->name }}?">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit"
                                                 class="rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 {{ $item->is_active ? 'bg-red-700 text-white hover:bg-red-800' : 'bg-emerald-700 text-white hover:bg-emerald-800' }}">
                                             {{ $item->is_active ? 'Desactivar' : 'Activar' }}
+                                            <span class="sr-only">a {{ $item->name }}</span>
                                         </button>
                                     </form>
                                 @endcan

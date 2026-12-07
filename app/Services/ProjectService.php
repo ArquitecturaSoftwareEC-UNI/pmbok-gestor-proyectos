@@ -122,6 +122,9 @@ class ProjectService
         /** @var User|null $manager */
         $manager = User::query()->find($data['manager_id']);
 
+        $startDate = array_key_exists('start_date', $data) ? $data['start_date'] : $project->start_date;
+        $endDate = array_key_exists('end_date', $data) ? $data['end_date'] : $project->end_date;
+
         $project->fill([
             'code' => strtoupper(trim($data['code'])),
             'name' => trim($data['name']),
@@ -131,8 +134,8 @@ class ProjectService
             'manager_name' => $manager !== null ? $manager->name : $project->manager_name,
             'status' => $data['status'],
             'preliminary_budget' => (float) $data['preliminary_budget'],
-            'start_date' => $data['start_date'] ?? null,
-            'end_date' => $data['end_date'] ?? null,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
         ]);
         $project->save();
 
