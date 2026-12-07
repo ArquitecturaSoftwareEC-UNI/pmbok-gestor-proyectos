@@ -11,6 +11,7 @@ use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectInitiationController;
 use App\Http\Controllers\ProjectPhaseController;
+use App\Http\Controllers\ProjectPlanningController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HealthController::class, 'index'])->name('status');
@@ -54,6 +55,23 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->name('projects.initiation.stakeholders.store');
     Route::delete('/proyectos/{proyecto}/inicio/interesados/{interesado}', [ProjectInitiationController::class, 'destroyStakeholder'])
         ->name('projects.initiation.stakeholders.destroy');
+
+    Route::get('/proyectos/{proyecto}/planificacion', [ProjectPlanningController::class, 'show'])
+        ->name('projects.planning.show');
+    Route::put('/proyectos/{proyecto}/planificacion/alcance', [ProjectPlanningController::class, 'saveScope'])
+        ->name('projects.planning.scope.save');
+    Route::put('/proyectos/{proyecto}/planificacion/cronograma', [ProjectPlanningController::class, 'saveSchedule'])
+        ->name('projects.planning.schedule.save');
+    Route::post('/proyectos/{proyecto}/planificacion/linea-base/aprobar', [ProjectPlanningController::class, 'approveBaseline'])
+        ->name('projects.planning.baseline.approve');
+    Route::post('/proyectos/{proyecto}/planificacion/riesgos', [ProjectPlanningController::class, 'storeRisk'])
+        ->name('projects.planning.risks.store');
+    Route::delete('/proyectos/{proyecto}/planificacion/riesgos/{riesgo}', [ProjectPlanningController::class, 'destroyRisk'])
+        ->name('projects.planning.risks.destroy');
+    Route::post('/proyectos/{proyecto}/planificacion/raci', [ProjectPlanningController::class, 'storeRaci'])
+        ->name('projects.planning.raci.store');
+    Route::delete('/proyectos/{proyecto}/planificacion/raci/{asignacion}', [ProjectPlanningController::class, 'destroyRaci'])
+        ->name('projects.planning.raci.destroy');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
