@@ -6,7 +6,9 @@
     $byPhase = $portfolio['by_phase'];
     $byManager = $portfolio['by_manager'];
     $alertProjects = $portfolio['alert_projects'];
-    $allProjects = $portfolio['all_projects'];
+    $allProjects = $portfolio['filtered_projects'] ?? $portfolio['all_projects'];
+    $portfolioEvm = $portfolio['portfolio_evm'];
+    $filters = $portfolio['filters'];
 
     $phaseLabels = array_map(static fn (array $r): string => $r['label'], $byPhase);
     $phaseDatasets = [[
@@ -42,10 +44,16 @@
             </p>
         </div>
 
-        <a href="{{ route('projects.index') }}"
-           class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-            Ver listado del portafolio
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('cmi.portfolio.export', request()->query()) }}"
+               class="inline-flex items-center justify-center rounded-lg border border-emerald-700 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                Exportar CSV del portafolio
+            </a>
+            <a href="{{ route('projects.index') }}"
+               class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                Ver listado del portafolio
+            </a>
+        </div>
     </div>
 
     {{-- KPIs Globales del Portafolio --}}
@@ -83,6 +91,38 @@
             <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Presupuesto consolidado</h2>
             <p class="mt-2 text-2xl font-bold text-slate-900">${{ number_format($totals['total_budget'], 2) }}</p>
             <p class="mt-1 text-xs text-slate-600">Suma de presupuestos vigentes del portafolio</p>
+        </article>
+    </div>
+
+    {{-- Indicadores Consolidados EVM y Riesgo del Portafolio (Spec 010) --}}
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600">CPI / SPI promedio EVM</h2>
+            <p class="mt-2 text-xl font-bold text-slate-900">
+                {{ $portfolioEvm['avg_cpi'] !== null ? number_format($portfolioEvm['avg_cpi'], 2) : 'N/A' }}
+                /
+                {{ $portfolioEvm['avg_spi'] !== null ? number_format($portfolioEvm['avg_spi'], 2) : 'N/A' }}
+            </p>
+            <p class="mt-1 text-xs text-slate-600">Proyectos con medición EVM: {{ $portfolioEvm['projects_with_evm'] }}</p>
+        </article>
+        <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Costo real acumulado</h2>
+            <p class="mt-2 text-xl font-bold text-slate-900">${{ number_format($portfolioEvm['total_actual_cost'], 2) }}</p>
+            <p class="mt-1 text-xs text-slate-600">Registrado en bitácoras de ejecución</p>
+        </article>
+        <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Riesgos altos e impedimentos</h2>
+            <p class="mt-2 text-xl font-bold text-slate-900">
+                {{ $portfolioEvm['total_risks_high_critical'] }} / {{ $portfolioEvm['total_open_issues'] }}
+            </p>
+            <p class="mt-1 text-xs text-slate-600">Riesgos altos-críticos · Impedimentos abiertos</p>
+        </article>
+        <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600">Cambios y lecciones</h2>
+            <p class="mt-2 text-xl font-bold text-slate-900">
+                {{ $portfolioEvm['total_pending_changes'] }} / {{ $portfolioEvm['total_lessons'] }}
+            </p>
+            <p class="mt-1 text-xs text-slate-600">Cambios pendientes · Lecciones aprendidas</p>
         </article>
     </div>
 
@@ -234,9 +274,52 @@
         @endif
     </div>
 
-    {{-- Acceso directo al CMI de todos los proyectos --}}
+    {{-- Acceso directo al CMI de todos los proyectos con filtros --}}
     <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 class="text-base font-semibold text-slate-900">Resumen general de proyectos del portafolio</h2>
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Resumen general de proyectos del portafolio</h2>
+                <p class="mt-1 text-xs text-slate-600">Filtra por fase PMBOK 7, semáforo de salud o gerente responsable.</p>
+            </div>
+
+            <form method="GET" action="{{ route('cmi.portfolio') }}" class="flex flex-wrap items-end gap-3" aria-label="Filtros del CMI del portafolio">
+                <div>
+                    <label for="filtro-fase" class="block text-xs font-semibold text-slate-700">Fase</label>
+                    <select id="filtro-fase" name="fase" class="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
+                        <option value="">Todas</option>
+                        @foreach ($byPhase as $row)
+                            <option value="{{ $row['phase'] }}" @selected($filters['phase'] === $row['phase'])>{{ $row['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="filtro-salud" class="block text-xs font-semibold text-slate-700">Salud</label>
+                    <select id="filtro-salud" name="salud" class="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
+                        <option value="">Todas</option>
+                        <option value="saludable" @selected($filters['health'] === 'saludable')>Saludable</option>
+                        <option value="atencion" @selected($filters['health'] === 'atencion')>En atención</option>
+                        <option value="critico" @selected($filters['health'] === 'critico')>Crítico</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filtro-gerente" class="block text-xs font-semibold text-slate-700">Gerente</label>
+                    <select id="filtro-gerente" name="gerente" class="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
+                        <option value="">Todos</option>
+                        @foreach ($byManager as $mgr)
+                            <option value="{{ $mgr['manager_id'] }}" @selected($filters['manager'] === $mgr['manager_id'])>{{ $mgr['manager_name'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="rounded-md bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800">
+                    Filtrar
+                </button>
+                @if ($filters['phase'] !== null || $filters['health'] !== null || $filters['manager'] !== null)
+                    <a href="{{ route('cmi.portfolio') }}" class="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                        Limpiar
+                    </a>
+                @endif
+            </form>
+        </div>
         <div tabindex="0" role="region" aria-labelledby="cap-todos-proyectos" class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                 <caption id="cap-todos-proyectos" class="sr-only">Resumen de salud de todos los proyectos del portafolio</caption>
@@ -246,7 +329,7 @@
                         <th scope="col" class="px-4 py-3">Proyecto</th>
                         <th scope="col" class="px-4 py-3">Gerente</th>
                         <th scope="col" class="px-4 py-3">Fase actual</th>
-                        <th scope="col" class="px-4 py-3">Obligatorios fase</th>
+                        <th scope="col" class="px-4 py-3">CPI / SPI</th>
                         <th scope="col" class="px-4 py-3">Salud</th>
                         <th scope="col" class="px-4 py-3 text-right">Cuadro de mando</th>
                     </tr>
@@ -256,14 +339,15 @@
                         @php
                             $proj = $item['project'];
                             $sem = $item['semaphore'];
+                            $evm = $item['analytics']['latest_evm'];
                         @endphp
                         <tr class="hover:bg-slate-50">
                             <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-slate-800">{{ $proj->code }}</td>
                             <th scope="row" class="px-4 py-3 font-medium text-slate-900">{{ $proj->name }}</th>
                             <td class="px-4 py-3 text-slate-700">{{ $proj->manager_name }}</td>
                             <td class="px-4 py-3 text-slate-700">{{ $item['phase']->label() }}</td>
-                            <td class="px-4 py-3 text-slate-700">
-                                {{ $item['phase_required_completed'] }}/{{ $item['phase_required_total'] }}
+                            <td class="px-4 py-3 font-mono text-xs text-slate-700">
+                                {{ $evm !== null ? number_format($evm['cpi'], 2).' / '.number_format($evm['spi'], 2) : 'N/A' }}
                             </td>
                             <td class="px-4 py-3">
                                 <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $sem->badgeClasses() }}">
@@ -281,7 +365,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="px-4 py-8 text-center text-slate-600">
-                                Aún no existen proyectos registrados en el portafolio.
+                                No existen proyectos que coincidan con los filtros seleccionados.
                             </td>
                         </tr>
                     @endforelse

@@ -6,7 +6,10 @@ import {
     Chart,
     DoughnutController,
     Legend,
+    LineController,
+    LineElement,
     LinearScale,
+    PointElement,
     Tooltip,
 } from 'chart.js';
 
@@ -15,6 +18,9 @@ Chart.register(
     BarElement,
     DoughnutController,
     ArcElement,
+    LineController,
+    LineElement,
+    PointElement,
     CategoryScale,
     LinearScale,
     Tooltip,
@@ -40,7 +46,8 @@ function initCmiCharts() {
         }
 
         try {
-            const type = canvas.dataset.cmiChart === 'doughnut' ? 'doughnut' : 'bar';
+            const rawType = canvas.dataset.cmiChart;
+            const type = rawType === 'doughnut' ? 'doughnut' : rawType === 'line' ? 'line' : 'bar';
             const labels = JSON.parse(canvas.dataset.cmiLabels || '[]');
             const datasets = JSON.parse(canvas.dataset.cmiDatasets || '[]');
 
@@ -64,11 +71,11 @@ function initCmiCharts() {
                         },
                     },
                     scales:
-                        type === 'bar'
+                        type === 'bar' || type === 'line'
                             ? {
                                   y: {
                                       beginAtZero: true,
-                                      ticks: { precision: 0, color: '#334155' },
+                                      ticks: { precision: type === 'line' ? 2 : 0, color: '#334155' },
                                       grid: { color: '#e2e8f0' },
                                   },
                                   x: {
