@@ -29,6 +29,10 @@
                class="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700">
                 Fase Planificación: Líneas Base y Riesgos
             </a>
+            <a href="{{ route('projects.execution.show', $project) }}"
+               class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                Fase Ejecución: Entregables y Avance
+            </a>
             @can('update', $project)
                 <a href="{{ route('projects.edit', $project) }}"
                    class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
