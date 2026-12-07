@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectExecutionController;
 use App\Http\Controllers\ProjectInitiationController;
 use App\Http\Controllers\ProjectPhaseController;
 use App\Http\Controllers\ProjectPlanningController;
@@ -75,6 +76,21 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->name('projects.planning.raci.store');
     Route::delete('/proyectos/{proyecto}/planificacion/raci/{asignacion}', [ProjectPlanningController::class, 'destroyRaci'])
         ->name('projects.planning.raci.destroy');
+
+    Route::get('/proyectos/{proyecto}/ejecucion', [ProjectExecutionController::class, 'show'])
+        ->name('projects.execution.show');
+    Route::post('/proyectos/{proyecto}/ejecucion/entregables', [ProjectExecutionController::class, 'storeDeliverable'])
+        ->name('projects.execution.deliverables.store');
+    Route::post('/proyectos/{proyecto}/ejecucion/entregables/{entregable}/aceptar', [ProjectExecutionController::class, 'acceptDeliverable'])
+        ->name('projects.execution.deliverables.accept');
+    Route::post('/proyectos/{proyecto}/ejecucion/entregables/{entregable}/rechazar', [ProjectExecutionController::class, 'rejectDeliverable'])
+        ->name('projects.execution.deliverables.reject');
+    Route::post('/proyectos/{proyecto}/ejecucion/avance', [ProjectExecutionController::class, 'storeWorkLog'])
+        ->name('projects.execution.worklogs.store');
+    Route::post('/proyectos/{proyecto}/ejecucion/impedimentos', [ProjectExecutionController::class, 'storeIssue'])
+        ->name('projects.execution.issues.store');
+    Route::post('/proyectos/{proyecto}/ejecucion/impedimentos/{impedimento}/resolver', [ProjectExecutionController::class, 'resolveIssue'])
+        ->name('projects.execution.issues.resolve');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
