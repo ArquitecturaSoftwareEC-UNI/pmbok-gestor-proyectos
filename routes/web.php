@@ -37,12 +37,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/portafolio/cmi', [CmiController::class, 'portfolio'])->name('cmi.portfolio');
+    Route::get('/portafolio/cmi/exportar', [CmiController::class, 'exportPortfolio'])->name('cmi.portfolio.export');
 
     Route::get('/proyectos', [ProjectController::class, 'index'])->name('projects.index');
     Route::get('/proyectos/crear', [ProjectController::class, 'create'])->name('projects.create');
     Route::post('/proyectos', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('/proyectos/{proyecto}', [ProjectController::class, 'show'])->name('projects.show');
     Route::get('/proyectos/{proyecto}/cmi', [CmiController::class, 'project'])->name('projects.cmi');
+    Route::get('/proyectos/{proyecto}/cmi/exportar', [CmiController::class, 'exportProject'])->name('projects.cmi.export');
     Route::get('/proyectos/{proyecto}/editar', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::put('/proyectos/{proyecto}', [ProjectController::class, 'update'])->name('projects.update');
 

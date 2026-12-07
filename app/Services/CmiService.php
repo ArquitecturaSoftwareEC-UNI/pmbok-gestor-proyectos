@@ -12,6 +12,9 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
+ * @phpstan-import-type ProjectAnalytics from CmiAnalyticsService
+ * @phpstan-import-type DomainBreakdownItem from CmiAnalyticsService
+ *
  * @phpstan-type PhaseBreakdownItem array{
  *     phase: string,
  *     label: string,
@@ -39,7 +42,9 @@ use Illuminate\Database\Eloquent\Collection;
  *     stakeholders_count: int,
  *     semaphore: HealthSemaphore,
  *     health_reason: string,
- *     has_alert: bool
+ *     has_alert: bool,
+ *     analytics: ProjectAnalytics,
+ *     domains_breakdown: list<DomainBreakdownItem>
  * }
  */
 class CmiService
@@ -52,7 +57,19 @@ class CmiService
 
     public const MIN_EARLY_REQUIRED_PCT = 50.0;
 
+    public const CRITICAL_EVM_INDEX = 0.80;
+
+    public const WARNING_EVM_INDEX = 0.95;
+
+    private readonly CmiAnalyticsService $analyticsService;
+
+    public function __construct(?CmiAnalyticsService $analyticsService = null)
+    {
+        $this->analyticsService = $analyticsService ?? new CmiAnalyticsService;
+    }
+
     /**
+     * @param  ProjectAnalytics|null  $analytics
      * @return ProjectCmiSnapshot
      */
     public function projectMetrics(
@@ -60,6 +77,7 @@ class CmiService
         ?ProjectCharter $charter = null,
         ?int $stakeholdersCount = null,
         bool $charterPreloaded = false,
+        ?array $analytics = null,
     ): array {
         $projectId = (string) $project->getKey();
 
@@ -70,6 +88,8 @@ class CmiService
 
         $resolvedStakeholders = $stakeholdersCount
             ?? Stakeholder::query()->where('project_id', $projectId)->count();
+
+        $resolvedAnalytics = $analytics ?? $this->analyticsService->forProject($project);
 
         $phase = $project->phaseEnum();
         $status = $project->statusEnum();
@@ -139,6 +159,7 @@ class CmiService
             phaseRequiredTotal: $phaseRequiredTotal,
             phaseRequiredPending: $phaseRequiredPending,
             phaseRequiredPct: $phaseRequiredPct,
+            latestEvm: $resolvedAnalytics['latest_evm'],
         );
 
         $charterStatus = $resolvedCharter !== null
@@ -170,6 +191,8 @@ class CmiService
             'semaphore' => $semaphore,
             'health_reason' => $healthReason,
             'has_alert' => $semaphore !== HealthSemaphore::Saludable,
+            'analytics' => $resolvedAnalytics,
+            'domains_breakdown' => $this->analyticsService->domainsBreakdown($project),
         ];
     }
 
@@ -224,6 +247,16 @@ class CmiService
      *         total_budget: float,
      *         avg_overall_pct: float
      *     },
+     *     portfolio_evm: array{
+     *         projects_with_evm: int,
+     *         avg_cpi: float|null,
+     *         avg_spi: float|null,
+     *         total_actual_cost: float,
+     *         total_risks_high_critical: int,
+     *         total_open_issues: int,
+     *         total_pending_changes: int,
+     *         total_lessons: int
+     *     },
      *     by_phase: list<array{phase: string, label: string, count: int, pct: float}>,
      *     by_manager: list<array{
      *         manager_id: string,
@@ -234,11 +267,16 @@ class CmiService
      *         avg_overall_pct: float
      *     }>,
      *     alert_projects: list<ProjectCmiSnapshot>,
-     *     all_projects: list<ProjectCmiSnapshot>
+     *     all_projects: list<ProjectCmiSnapshot>,
+     *     filtered_projects: list<ProjectCmiSnapshot>,
+     *     filters: array{phase: string|null, health: string|null, manager: string|null}
      * }
      */
-    public function portfolioMetrics(): array
-    {
+    public function portfolioMetrics(
+        ?string $phaseFilter = null,
+        ?string $healthFilter = null,
+        ?string $managerFilter = null,
+    ): array {
         /** @var Collection<int, Project> $projects */
         $projects = Project::query()->orderByDesc('created_at')->get();
         $snapshots = $this->buildSnapshotsForCollection($projects);
@@ -252,6 +290,14 @@ class CmiService
         $critical = 0;
         $totalBudget = 0.0;
         $sumOverallPct = 0.0;
+        $projectsWithEvm = 0;
+        $sumCpi = 0.0;
+        $sumSpi = 0.0;
+        $totalActualCost = 0.0;
+        $totalRisksHighCritical = 0;
+        $totalOpenIssues = 0;
+        $totalPendingChanges = 0;
+        $totalLessons = 0;
 
         /** @var array<string, array{phase: string, label: string, count: int, pct: float}> $phaseCounters */
         $phaseCounters = [];
@@ -271,8 +317,20 @@ class CmiService
 
         foreach ($snapshots as $snapshot) {
             $proj = $snapshot['project'];
+            $analytics = $snapshot['analytics'];
             $totalBudget += $snapshot['effective_budget'];
             $sumOverallPct += $snapshot['overall_pct'];
+            $totalActualCost += $analytics['actual_cost_total'];
+            $totalRisksHighCritical += $analytics['risks_high_critical'];
+            $totalOpenIssues += $analytics['issues_open'];
+            $totalPendingChanges += $analytics['changes_pending'];
+            $totalLessons += $analytics['lessons_count'];
+
+            if ($analytics['latest_evm'] !== null) {
+                $projectsWithEvm++;
+                $sumCpi += $analytics['latest_evm']['cpi'];
+                $sumSpi += $analytics['latest_evm']['spi'];
+            }
 
             match ($snapshot['status']) {
                 ProjectStatus::Activo => $active++,
@@ -345,6 +403,27 @@ class CmiService
 
         usort($byManager, static fn (array $a, array $b): int => strcmp($a['manager_name'], $b['manager_name']));
 
+        $normalizedPhase = $phaseFilter !== null && trim($phaseFilter) !== '' ? trim($phaseFilter) : null;
+        $normalizedHealth = $healthFilter !== null && trim($healthFilter) !== '' ? trim($healthFilter) : null;
+        $normalizedManager = $managerFilter !== null && trim($managerFilter) !== '' ? trim($managerFilter) : null;
+
+        $filteredProjects = array_values(array_filter(
+            $snapshots,
+            static function (array $snapshot) use ($normalizedPhase, $normalizedHealth, $normalizedManager): bool {
+                if ($normalizedPhase !== null && $snapshot['phase']->value !== $normalizedPhase) {
+                    return false;
+                }
+                if ($normalizedHealth !== null && $snapshot['semaphore']->value !== $normalizedHealth) {
+                    return false;
+                }
+                if ($normalizedManager !== null && (string) $snapshot['project']->manager_id !== $normalizedManager) {
+                    return false;
+                }
+
+                return true;
+            },
+        ));
+
         return [
             'totals' => [
                 'total_projects' => $total,
@@ -358,10 +437,26 @@ class CmiService
                 'total_budget' => round($totalBudget, 2),
                 'avg_overall_pct' => $total > 0 ? round($sumOverallPct / $total, 1) : 0.0,
             ],
+            'portfolio_evm' => [
+                'projects_with_evm' => $projectsWithEvm,
+                'avg_cpi' => $projectsWithEvm > 0 ? round($sumCpi / $projectsWithEvm, 2) : null,
+                'avg_spi' => $projectsWithEvm > 0 ? round($sumSpi / $projectsWithEvm, 2) : null,
+                'total_actual_cost' => round($totalActualCost, 2),
+                'total_risks_high_critical' => $totalRisksHighCritical,
+                'total_open_issues' => $totalOpenIssues,
+                'total_pending_changes' => $totalPendingChanges,
+                'total_lessons' => $totalLessons,
+            ],
             'by_phase' => array_values($phaseCounters),
             'by_manager' => $byManager,
             'alert_projects' => $alertProjects,
             'all_projects' => $snapshots,
+            'filtered_projects' => $filteredProjects,
+            'filters' => [
+                'phase' => $normalizedPhase,
+                'health' => $normalizedHealth,
+                'manager' => $normalizedManager,
+            ],
         ];
     }
 
@@ -395,6 +490,8 @@ class CmiService
             $stakeholderCounts[$pid] = ($stakeholderCounts[$pid] ?? 0) + 1;
         }
 
+        $analyticsByProject = $this->analyticsService->forProjectIds($ids);
+
         $snapshots = [];
         foreach ($projects as $project) {
             $pid = (string) $project->getKey();
@@ -403,6 +500,7 @@ class CmiService
                 charter: $charterByProject[$pid] ?? null,
                 stakeholdersCount: $stakeholderCounts[$pid] ?? 0,
                 charterPreloaded: true,
+                analytics: $analyticsByProject[$pid] ?? null,
             );
         }
 
@@ -410,6 +508,7 @@ class CmiService
     }
 
     /**
+     * @param  array{cpi: float, spi: float}|null  $latestEvm
      * @return array{0: HealthSemaphore, 1: string}
      */
     private function evaluateHealth(
@@ -419,9 +518,25 @@ class CmiService
         int $phaseRequiredTotal,
         int $phaseRequiredPending,
         float $phaseRequiredPct,
+        ?array $latestEvm = null,
     ): array {
         if ($status === ProjectStatus::Cerrado) {
             return [HealthSemaphore::Saludable, 'Proyecto cerrado formalmente.'];
+        }
+
+        if (
+            $latestEvm !== null
+            && ($latestEvm['cpi'] < self::CRITICAL_EVM_INDEX || $latestEvm['spi'] < self::CRITICAL_EVM_INDEX)
+        ) {
+            return [
+                HealthSemaphore::Critico,
+                sprintf(
+                    'Índices EVM críticos (CPI %.2f / SPI %.2f por debajo de %.2f).',
+                    $latestEvm['cpi'],
+                    $latestEvm['spi'],
+                    self::CRITICAL_EVM_INDEX,
+                ),
+            ];
         }
 
         $today = now()->toDateString();
@@ -436,6 +551,20 @@ class CmiService
             return [
                 HealthSemaphore::Critico,
                 'Acumula '.$daysInPhase.' días en la fase con entregables obligatorios pendientes.',
+            ];
+        }
+
+        if (
+            $latestEvm !== null
+            && ($latestEvm['cpi'] < self::WARNING_EVM_INDEX || $latestEvm['spi'] < self::WARNING_EVM_INDEX)
+        ) {
+            return [
+                HealthSemaphore::Atencion,
+                sprintf(
+                    'Desviación preventiva en Valor Ganado (CPI %.2f / SPI %.2f).',
+                    $latestEvm['cpi'],
+                    $latestEvm['spi'],
+                ),
             ];
         }
 
