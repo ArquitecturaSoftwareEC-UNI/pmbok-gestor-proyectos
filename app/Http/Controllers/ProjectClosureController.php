@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\LessonType;
+use App\Http\Controllers\Concerns\ExecutesPhaseMutations;
 use App\Http\Requests\Closure\CloseProjectRequest;
 use App\Http\Requests\Closure\SaveClosureRequest;
 use App\Http\Requests\Closure\StoreLessonRequest;
@@ -10,7 +11,6 @@ use App\Models\LessonLearned;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\ClosureService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +18,10 @@ use Illuminate\View\View;
 
 class ProjectClosureController
 {
+    use ExecutesPhaseMutations;
+
+    private const PHASE_ROUTE = 'projects.closure.show';
+
     public function __construct(
         private readonly ClosureService $closureService,
     ) {}
@@ -36,9 +40,10 @@ class ProjectClosureController
 
     public function saveClosure(SaveClosureRequest $request, Project $proyecto): RedirectResponse
     {
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'closure',
             'Informe Final de Cierre guardado. Entregable CIE-INFORME actualizado.',
             fn (User $actor): mixed => $this->closureService->saveClosure(
@@ -52,9 +57,10 @@ class ProjectClosureController
 
     public function storeLesson(StoreLessonRequest $request, Project $proyecto): RedirectResponse
     {
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'lesson',
             'Lección aprendida registrada. Entregable CIE-LECCIONES actualizado.',
             fn (User $actor): mixed => $this->closureService->addLesson(
@@ -68,9 +74,10 @@ class ProjectClosureController
 
     public function destroyLesson(Request $request, Project $proyecto, LessonLearned $leccion): RedirectResponse
     {
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'lesson',
             'Lección aprendida eliminada.',
             fn (User $actor): null => $this->removeLessonAction($proyecto, $leccion, $actor, $request->ip()),
@@ -81,9 +88,10 @@ class ProjectClosureController
     {
         $validated = $request->validated();
 
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'closure',
             'Proyecto cerrado formalmente. El registro queda en modo solo lectura.',
             fn (User $actor): mixed => $this->closureService->closeProject(
@@ -101,33 +109,5 @@ class ProjectClosureController
         $this->closureService->removeLesson($project, $lesson, $actor, $ipAddress);
 
         return null;
-    }
-
-    /**
-     * @param  callable(User): mixed  $callback
-     */
-    private function executeMutation(
-        Request $request,
-        Project $project,
-        string $errorKey,
-        string $successMessage,
-        callable $callback,
-    ): RedirectResponse {
-        Gate::authorize('managePhase', $project);
-
-        /** @var User $actor */
-        $actor = $request->user();
-
-        try {
-            $callback($actor);
-        } catch (DomainException $e) {
-            return redirect()
-                ->route('projects.closure.show', $project)
-                ->withErrors([$errorKey => $e->getMessage()]);
-        }
-
-        return redirect()
-            ->route('projects.closure.show', $project)
-            ->with('status', $successMessage);
     }
 }

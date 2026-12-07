@@ -41,7 +41,7 @@ class PlanningService
 
         $payload = [
             'project_id' => (string) $project->getKey(),
-            'version' => $baseline?->version ?? 1,
+            'version' => $baseline !== null ? $baseline->version : 1,
             'development_approach' => $approach->value,
             'tailoring_notes' => $this->nullableTrim($data['tailoring_notes'] ?? null),
             'scope_statement' => $scopeStatement,
@@ -87,7 +87,7 @@ class PlanningService
 
         $payload = [
             'project_id' => (string) $project->getKey(),
-            'version' => $baseline?->version ?? 1,
+            'version' => $baseline !== null ? $baseline->version : 1,
             'planned_start_date' => $this->nullableTrim($data['planned_start_date'] ?? null),
             'planned_end_date' => $this->nullableTrim($data['planned_end_date'] ?? null),
             'schedule_milestones' => $milestones,
