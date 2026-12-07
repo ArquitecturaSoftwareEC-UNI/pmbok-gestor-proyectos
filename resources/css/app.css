@@ -29,3 +29,13 @@ progress.cmi-progress::-moz-progress-bar {
     border-radius: 9999px;
     transition: inline-size 0.3s ease;
 }
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(15 23 42 / 0.45);
+}
