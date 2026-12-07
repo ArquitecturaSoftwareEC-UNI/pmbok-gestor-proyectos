@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RiskLevel;
+use App\Http\Controllers\Concerns\ExecutesPhaseMutations;
 use App\Http\Requests\Execution\AcceptDeliverableRequest;
 use App\Http\Requests\Execution\RejectDeliverableRequest;
 use App\Http\Requests\Execution\ResolveIssueRequest;
@@ -14,14 +15,16 @@ use App\Models\Project;
 use App\Models\ProjectIssue;
 use App\Models\User;
 use App\Services\ExecutionService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ProjectExecutionController
 {
+    use ExecutesPhaseMutations;
+
+    private const PHASE_ROUTE = 'projects.execution.show';
+
     public function __construct(
         private readonly ExecutionService $executionService,
     ) {}
@@ -42,9 +45,10 @@ class ProjectExecutionController
 
     public function storeDeliverable(StoreExecutionDeliverableRequest $request, Project $proyecto): RedirectResponse
     {
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'deliverable',
             'Entregable de ejecución registrado correctamente.',
             fn (User $actor): mixed => $this->executionService->createDeliverable(
@@ -63,9 +67,10 @@ class ProjectExecutionController
     ): RedirectResponse {
         $validated = $request->validated();
 
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'deliverable',
             'Entregable aceptado por el cliente. Estado de EJE-ENTREGABLES actualizado.',
             fn (User $actor): mixed => $this->executionService->acceptDeliverable(
@@ -86,9 +91,10 @@ class ProjectExecutionController
     ): RedirectResponse {
         $validated = $request->validated();
 
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'deliverable',
             'Entregable marcado con observaciones para ajuste.',
             fn (User $actor): mixed => $this->executionService->rejectDeliverable(
@@ -103,9 +109,10 @@ class ProjectExecutionController
 
     public function storeWorkLog(StoreWorkLogRequest $request, Project $proyecto): RedirectResponse
     {
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'worklog',
             'Avance, horas y costo real registrados. Entregable EJE-AVANCE actualizado.',
             fn (User $actor): mixed => $this->executionService->recordWorkLog(
@@ -119,9 +126,10 @@ class ProjectExecutionController
 
     public function storeIssue(StoreIssueRequest $request, Project $proyecto): RedirectResponse
     {
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'issue',
             'Impedimento registrado en la bitácora de ejecución.',
             fn (User $actor): mixed => $this->executionService->createIssue(
@@ -140,9 +148,10 @@ class ProjectExecutionController
     ): RedirectResponse {
         $validated = $request->validated();
 
-        return $this->executeMutation(
+        return $this->executePhaseMutation(
             $request,
             $proyecto,
+            self::PHASE_ROUTE,
             'issue',
             'Impedimento marcado como resuelto.',
             fn (User $actor): mixed => $this->executionService->resolveIssue(
@@ -153,33 +162,5 @@ class ProjectExecutionController
                 $request->ip(),
             ),
         );
-    }
-
-    /**
-     * @param  callable(User): mixed  $callback
-     */
-    private function executeMutation(
-        Request $request,
-        Project $project,
-        string $errorKey,
-        string $successMessage,
-        callable $callback,
-    ): RedirectResponse {
-        Gate::authorize('managePhase', $project);
-
-        /** @var User $actor */
-        $actor = $request->user();
-
-        try {
-            $callback($actor);
-        } catch (DomainException $e) {
-            return redirect()
-                ->route('projects.execution.show', $project)
-                ->withErrors([$errorKey => $e->getMessage()]);
-        }
-
-        return redirect()
-            ->route('projects.execution.show', $project)
-            ->with('status', $successMessage);
     }
 }

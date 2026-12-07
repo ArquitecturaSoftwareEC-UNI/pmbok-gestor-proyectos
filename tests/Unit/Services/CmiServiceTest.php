@@ -71,7 +71,7 @@ it('calcula métricas de proyecto, contexto de Inicio y semáforo saludable al c
         ->and($snapshot['phase_required_pct'])->toBe(100.0)
         ->and($snapshot['semaphore'])->toBe(HealthSemaphore::Saludable)
         ->and($snapshot['has_alert'])->toBeFalse()
-        ->and($snapshot['charter_status'])->toBe('Aprobada')
+        ->and($snapshot['charter_status'])->toBe('Aprobada por Sponsor')
         ->and($snapshot['effective_budget'])->toBe(72500.0)
         ->and($snapshot['stakeholders_count'])->toBe(1)
         ->and($snapshot['phase_breakdown'])->toHaveCount(5);
