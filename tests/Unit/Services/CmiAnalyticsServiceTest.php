@@ -84,7 +84,7 @@ it('consolida analítica de las 5 fases, 8 dominios PMBOK 7 y exportación CSV p
         'deliverable_code' => 'EDT-1',
         'deliverable_name' => 'API',
         'member_name' => 'Dev 1',
-        'raci_role' => RaciRole::Responsable->value,
+        'raci_role' => RaciRole::R->value,
     ]);
 
     ExecutionDeliverable::query()->create([
@@ -242,7 +242,7 @@ it('dispara semáforo crítico y preventivo según índices EVM y filtra el port
 
     $warnProject = createTestProject($managerB, [
         'code' => 'PRJ-EVM-WARN',
-        'current_phase' => ProjectPhase::Monitoreo->value,
+        'current_phase' => ProjectPhase::SeguimientoControl->value,
         'phase_started_at' => now()->subDays(2),
     ]);
     EvmMeasurement::query()->create([
@@ -270,7 +270,7 @@ it('dispara semáforo crítico y preventivo según índices EVM y filtra el port
         ->and($cmiService->projectMetrics($warnProject)['semaphore'])->toBe(HealthSemaphore::Atencion);
 
     $filtered = $cmiService->portfolioMetrics(
-        phaseFilter: ProjectPhase::Monitoreo->value,
+        phaseFilter: ProjectPhase::SeguimientoControl->value,
         healthFilter: HealthSemaphore::Atencion->value,
         managerFilter: (string) $managerB->getKey(),
     );
