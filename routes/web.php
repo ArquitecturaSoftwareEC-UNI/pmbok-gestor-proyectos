@@ -12,6 +12,7 @@ use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectExecutionController;
 use App\Http\Controllers\ProjectInitiationController;
+use App\Http\Controllers\ProjectMonitoringController;
 use App\Http\Controllers\ProjectPhaseController;
 use App\Http\Controllers\ProjectPlanningController;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +92,17 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->name('projects.execution.issues.store');
     Route::post('/proyectos/{proyecto}/ejecucion/impedimentos/{impedimento}/resolver', [ProjectExecutionController::class, 'resolveIssue'])
         ->name('projects.execution.issues.resolve');
+
+    Route::get('/proyectos/{proyecto}/monitoreo', [ProjectMonitoringController::class, 'show'])
+        ->name('projects.monitoring.show');
+    Route::post('/proyectos/{proyecto}/monitoreo/evm', [ProjectMonitoringController::class, 'storeEvm'])
+        ->name('projects.monitoring.evm.store');
+    Route::post('/proyectos/{proyecto}/monitoreo/cambios', [ProjectMonitoringController::class, 'storeChangeRequest'])
+        ->name('projects.monitoring.changes.store');
+    Route::post('/proyectos/{proyecto}/monitoreo/cambios/{cambio}/aprobar', [ProjectMonitoringController::class, 'approveChangeRequest'])
+        ->name('projects.monitoring.changes.approve');
+    Route::post('/proyectos/{proyecto}/monitoreo/cambios/{cambio}/rechazar', [ProjectMonitoringController::class, 'rejectChangeRequest'])
+        ->name('projects.monitoring.changes.reject');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
