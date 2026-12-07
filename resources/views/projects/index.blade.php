@@ -104,6 +104,10 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center gap-2">
+                                <a href="{{ route('projects.cmi', $project) }}"
+                                   class="rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-900 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                                    CMI <span class="sr-only">de {{ $project->name }}</span>
+                                </a>
                                 <a href="{{ route('projects.show', $project) }}"
                                    class="rounded-md bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                                     Abrir

@@ -17,9 +17,29 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('projects.cmi', $project) }}"
+               class="rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-900 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                CMI del proyecto
+            </a>
             <a href="{{ route('projects.initiation.show', $project) }}"
                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                 Fase Inicio: Acta e Interesados
+            </a>
+            <a href="{{ route('projects.planning.show', $project) }}"
+               class="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700">
+                Fase Planificación: Líneas Base y Riesgos
+            </a>
+            <a href="{{ route('projects.execution.show', $project) }}"
+               class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+                Fase Ejecución: Entregables y Avance
+            </a>
+            <a href="{{ route('projects.monitoring.show', $project) }}"
+               class="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                Fase Seguimiento: EVM y Cambios
+            </a>
+            <a href="{{ route('projects.closure.show', $project) }}"
+               class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800">
+                Fase Cierre: Informe y Lecciones
             </a>
             @can('update', $project)
                 <a href="{{ route('projects.edit', $project) }}"
@@ -127,14 +147,22 @@
                 </p>
 
                 @can('managePhase', $project)
-                    <form method="POST" action="{{ route('projects.phases.advance', $project) }}" class="mt-4 space-y-4">
+                    <form method="POST"
+                          action="{{ route('projects.phases.advance', $project) }}"
+                          data-confirm="¿Confirmas registrar la aprobación de compuerta y avanzar el proyecto a {{ $nextPhase->label() }}? Esta transición no se puede revertir."
+                          class="mt-4 space-y-4">
                         @csrf
                         <div>
                             <label for="comment" class="block text-sm font-medium text-slate-900">Comentario de aprobación</label>
-                            <textarea id="comment" name="comment" rows="3" required
+                            <textarea id="comment"
+                                      name="comment"
+                                      rows="3"
+                                      required
+                                      aria-invalid="{{ $errors->has('comment') ? 'true' : 'false' }}"
+                                      @if ($errors->has('comment')) aria-describedby="comment-error" @endif
                                       placeholder="Indica el acta o criterio que respalda el paso de fase..."
                                       class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-2 focus:outline-offset-1 focus:outline-blue-700">{{ old('comment') }}</textarea>
-                            @error('comment') <p role="alert" class="mt-1 text-sm font-medium text-red-700">{{ $message }}</p> @enderror
+                            @error('comment') <p id="comment-error" role="alert" class="mt-1 text-sm font-medium text-red-700">{{ $message }}</p> @enderror
                         </div>
                         <button type="submit"
                                 class="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">

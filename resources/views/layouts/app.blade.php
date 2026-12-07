@@ -30,25 +30,35 @@
             <nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-2">
                 @auth
                     <a href="{{ route('dashboard') }}"
-                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                       @if (request()->routeIs('dashboard')) aria-current="page" @endif
+                       class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('dashboard') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                         Panel
                     </a>
                     <a href="{{ route('projects.index') }}"
-                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                       @if (request()->routeIs('projects.*')) aria-current="page" @endif
+                       class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('projects.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                         Proyectos
                     </a>
 
                     @if (auth()->user()->isSuperadmin())
+                        <a href="{{ route('cmi.portfolio') }}"
+                           @if (request()->routeIs('cmi.portfolio')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('cmi.portfolio') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                            CMI Portafolio
+                        </a>
                         <a href="{{ route('admin.users.index') }}"
-                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                           @if (request()->routeIs('admin.users.*')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.users.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                             Usuarios
                         </a>
                         <a href="{{ route('admin.phase-templates.index') }}"
-                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                           @if (request()->routeIs('admin.phase-templates.*')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.phase-templates.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                             Plantillas
                         </a>
                         <a href="{{ route('admin.audit-logs.index') }}"
-                           class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                           @if (request()->routeIs('admin.audit-logs.*')) aria-current="page" @endif
+                           class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.audit-logs.*') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                             Auditoría
                         </a>
                     @endif
@@ -62,7 +72,8 @@
                     </form>
                 @else
                     <a href="{{ route('status') }}"
-                       class="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                       @if (request()->routeIs('status')) aria-current="page" @endif
+                       class="rounded-md px-3 py-2 text-sm font-medium {{ request()->routeIs('status') ? 'bg-slate-100 text-slate-950 font-semibold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                         Estado
                     </a>
                     <a href="{{ route('login') }}"
@@ -74,7 +85,7 @@
         </div>
     </header>
 
-    <main id="contenido-principal" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+    <main id="contenido-principal" tabindex="-1" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8 focus:outline-none">
         @if (session('status'))
             <div role="status"
                  aria-live="polite"
@@ -85,6 +96,27 @@
 
         @yield('content')
     </main>
+
+    {{-- Diálogo modal nativo accesible (sin role="dialog" ni aria-modal redundantes) --}}
+    <dialog id="confirm-dialog"
+            aria-labelledby="confirm-dialog-title"
+            class="m-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-lg">
+        <h1 id="confirm-dialog-title" class="text-lg font-bold text-slate-900">
+            Confirmar acción
+        </h1>
+        <p id="confirm-dialog-message" class="mt-2 text-sm text-slate-700"></p>
+        <form method="dialog" class="mt-6 flex items-center justify-end gap-3">
+            <button value="cancel"
+                    autofocus
+                    class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                Cancelar
+            </button>
+            <button value="confirm"
+                    class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                Confirmar
+            </button>
+        </form>
+    </dialog>
 
     <footer class="border-t border-slate-200 bg-white">
         <div class="mx-auto max-w-6xl px-4 py-4 text-sm text-slate-600 sm:px-6 lg:px-8">

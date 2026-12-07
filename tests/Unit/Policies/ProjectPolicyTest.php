@@ -30,11 +30,18 @@ it('autoriza correctamente proyectos y fases según rol y propiedad del proyecto
         'status' => ProjectStatus::Cerrado->value,
     ]);
 
+    $inactivePmo = createTestUser(UserRole::Superadmin, 'inactivo-pmo@pmbok.test', 'PMO Inactivo');
+    $inactivePmo->is_active = false;
+    $inactivePmo->save();
+
     $policy = new ProjectPolicy;
     $templatePolicy = new PhaseDeliverableTemplatePolicy;
 
     expect($policy->create($pmo))->toBeTrue()
         ->and($policy->create($owner))->toBeFalse()
+        ->and($policy->viewPortfolioCmi($pmo))->toBeTrue()
+        ->and($policy->viewPortfolioCmi($owner))->toBeFalse()
+        ->and($policy->viewPortfolioCmi($inactivePmo))->toBeFalse()
         ->and($policy->view($pmo, $activeProject))->toBeTrue()
         ->and($policy->view($owner, $activeProject))->toBeTrue()
         ->and($policy->view($other, $activeProject))->toBeFalse()
