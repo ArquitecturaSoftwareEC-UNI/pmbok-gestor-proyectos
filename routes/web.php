@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MetricsController;
+use App\Http\Controllers\ProjectClosureController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectInitiationController;
 use App\Http\Controllers\ProjectPhaseController;
@@ -54,6 +55,17 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->name('projects.initiation.stakeholders.store');
     Route::delete('/proyectos/{proyecto}/inicio/interesados/{interesado}', [ProjectInitiationController::class, 'destroyStakeholder'])
         ->name('projects.initiation.stakeholders.destroy');
+
+    Route::get('/proyectos/{proyecto}/cierre', [ProjectClosureController::class, 'show'])
+        ->name('projects.closure.show');
+    Route::put('/proyectos/{proyecto}/cierre/informe', [ProjectClosureController::class, 'saveClosure'])
+        ->name('projects.closure.save');
+    Route::post('/proyectos/{proyecto}/cierre/lecciones', [ProjectClosureController::class, 'storeLesson'])
+        ->name('projects.closure.lessons.store');
+    Route::delete('/proyectos/{proyecto}/cierre/lecciones/{leccion}', [ProjectClosureController::class, 'destroyLesson'])
+        ->name('projects.closure.lessons.destroy');
+    Route::post('/proyectos/{proyecto}/cierre/cerrar', [ProjectClosureController::class, 'closeProject'])
+        ->name('projects.closure.close');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');

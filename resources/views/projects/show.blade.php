@@ -21,6 +21,10 @@
                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                 Fase Inicio: Acta e Interesados
             </a>
+            <a href="{{ route('projects.closure.show', $project) }}"
+               class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800">
+                Fase Cierre: Informe y Lecciones
+            </a>
             @can('update', $project)
                 <a href="{{ route('projects.edit', $project) }}"
                    class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
